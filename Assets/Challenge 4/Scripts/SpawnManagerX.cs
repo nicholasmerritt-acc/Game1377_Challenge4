@@ -1,9 +1,8 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class SpawnManagerX : MonoBehaviour
 {
+    [SerializeField] private int speedPerWave = 5;
     public GameObject enemyPrefab;
     public GameObject powerupPrefab;
 
@@ -11,16 +10,24 @@ public class SpawnManagerX : MonoBehaviour
     private float spawnZMin = 15; // set min spawn Z
     private float spawnZMax = 25; // set max spawn Z
 
+    Vector3 powerupSpawnOffset = new Vector3(0, 0, -15); // make powerups spawn at player end
+
     public int enemyCount;
     public int waveCount = 1;
 
 
     public GameObject player; 
+    [SerializeField] private Vector3 playerStartPosition = new Vector3(0, 1, -7);
+
+    private void Start()
+    {
+        player.GetComponent<ResetPosition>().originalPosition = playerStartPosition;
+    }
 
     // Update is called once per frame
     void Update()
     {
-        enemyCount = GameObject.FindGameObjectsWithTag("Powerup").Length;
+        enemyCount = GameObject.FindGameObjectsWithTag("Enemy").Length;
 
         if (enemyCount == 0)
         {
@@ -40,8 +47,6 @@ public class SpawnManagerX : MonoBehaviour
 
     void SpawnEnemyWave(int enemiesToSpawn)
     {
-        Vector3 powerupSpawnOffset = new Vector3(0, 0, -15); // make powerups spawn at player end
-
         // If no powerups remain, spawn a powerup
         if (GameObject.FindGameObjectsWithTag("Powerup").Length == 0) // check that there are zero powerups
         {
@@ -49,22 +54,17 @@ public class SpawnManagerX : MonoBehaviour
         }
 
         // Spawn number of enemy balls based on wave number
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < enemiesToSpawn; i++)
         {
-            Instantiate(enemyPrefab, GenerateSpawnPosition(), enemyPrefab.transform.rotation);
+            GameObject spawned = Instantiate(enemyPrefab, GenerateSpawnPosition(), enemyPrefab.transform.rotation);
+            //set speed based on wave number
+            spawned.GetComponent<EnemyX>().speed = waveCount * speedPerWave;
         }
 
         waveCount++;
-        ResetPlayerPosition(); // put player back at start
-
-    }
-
-    // Move player back to position in front of own goal
-    void ResetPlayerPosition ()
-    {
-        player.transform.position = new Vector3(0, 1, -7);
-        player.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
-        player.GetComponent<Rigidbody>().angularVelocity = Vector3.zero;
+        
+        // put player back at start
+        player.GetComponent<ResetPosition>().ResetPositionAndVelocity();
 
     }
 
